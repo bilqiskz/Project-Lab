@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FLOWA - rangkai bungamu</title>
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Hidden shared file inputs -->
+  <input id="photo-input" type="file" accept="image/*" hidden />
+  <input id="camera-fallback-input" type="file" accept="image/*" capture="environment" hidden />
+
+  <!-- =========================================================
+       STAGE A: FRAME 1 & FRAME 2 (Upload, Pick & Arrange Canvas)
+       ========================================================= -->
+  <main class="screen studio-screen" id="screen-arrange">
+    <!-- Left Column: Frame 1 Dropzone OR Frame 2 Photo & Realtime Sliders -->
+    <section class="left-column">
+      <!-- FRAME 1: Initial Upload State -->
+      <div class="frame1-panel" id="frame1-panel">
+        <div class="dropzone-card" id="upload-dropzone" role="button" tabindex="0" aria-label="Drag and drop foto bunga">
+          <div class="folder-icon" aria-hidden="true">
+            <svg viewBox="0 0 88 68" width="84" height="64" fill="none">
+              <path d="M8 16C8 11.5817 11.5817 8 16 8H32.5C35.2 8 37.7 9.4 39.2 11.7L41.5 15.2H72C76.4183 15.2 80 18.7817 80 23.2V52C80 56.4183 76.4183 60 72 60H16C11.5817 60 8 56.4183 8 52V16Z" fill="#DFDFDC" />
+            </svg>
+          </div>
+          <p class="dropzone-copy">Drag and Drop<br />foto bunga mu ke sini</p>
+        </div>
+
+        <p class="or-divider">atau</p>
+
+        <div class="frame1-actions">
+          <label class="pill-btn btn-olive" for="photo-input">Upload Foto</label>
+          <button class="pill-btn btn-forest" id="btn-open-camera" type="button">Buka Kamera</button>
+        </div>
+
+        <p class="sample-trigger-line">
+          Mau coba foto contoh?
+          <button class="link-btn" id="btn-toggle-samples" type="button">coba di sini</button>
+        </p>
+
+        <!-- Minimalist 3-Sample Strip (toggles cleanly when clicked) -->
+        <div class="sample-strip hidden" id="sample-strip">
+          <button class="sample-thumb" data-sample="jasmine" type="button">
+            <img src="./samples/jasmine.jpg" alt="Melati Putih" />
+            <span>Melati Putih</span>
+          </button>
+          <button class="sample-thumb" data-sample="marigold" type="button">
+            <img src="./samples/marigold.jpg" alt="Marigold Senja" />
+            <span>Marigold</span>
+          </button>
+          <button class="sample-thumb" data-sample="white-roses" type="button">
+            <img src="./samples/white-roses.jpg" alt="Mawar Putih" />
+            <span>Mawar Putih</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- FRAME 2: Uploaded Photo with Realtime iPhone-Style Flower Highlight & Sliders -->
+      <div class="frame2-panel hidden" id="frame2-panel">
+        <div class="photo-frame-card">
+          <div class="photo-viewport" id="photo-viewport">
+            <canvas id="photo-canvas"></canvas>
+            <canvas id="outline-canvas" class="outline-canvas"></canvas>
+            <div class="pin-layer" id="pin-layer"></div>
+          </div>
+
+          <label class="pill-btn btn-forest photo-reupload-btn" for="photo-input">
+            Upload foto baru
+          </label>
+        </div>
+
+        <div class="slider-card">
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="slider-radius">Radius Seleksi</label>
+              <span class="slider-readout" id="val-radius">100%</span>
+            </div>
+            <input id="slider-radius" class="flower-slider" type="range" min="55" max="160" value="100" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <label for="slider-tolerance">Toleransi Warna</label>
+              <span class="slider-readout" id="val-tolerance">46</span>
+            </div>
+            <input id="slider-tolerance" class="flower-slider" type="range" min="20" max="90" value="46" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Semi-3D Parallax Arranging Canvas -->
+    <section class="right-column" id="arrange-drop-zone">
+      <!-- Top Action Bar (visible in Frame 2 once photo is loaded or stems exist) -->
+      <div class="arrange-topbar hidden" id="arrange-topbar">
+        <button class="pill-btn btn-olive" id="btn-reset" type="button">Reset</button>
+        <span class="stem-count-note" id="stem-count-note">0 / 10 tangkai</span>
+        <button class="pill-btn btn-forest" id="btn-finish-arrange" type="button" disabled>Selesai</button>
+      </div>
+
+      <div class="arrange-stage">
+        <canvas id="arrange-bouquet-canvas" class="bouquet-canvas"></canvas>
+
+        <div class="arrange-empty-copy" id="arrange-empty-copy">
+          Drag bunga yang diseleksi<br />ke sini dan buat custom<br />buket bungamu sendiri
+        </div>
+
+        <div class="drop-guide hidden" id="drop-guide">
+          Lepaskan bunga di sini
+        </div>
+      </div>
+
+      <!-- Collected Flowers Tray (Frame 2 bottom squares, click to remove/cancel) -->
+      <div class="collected-tray hidden" id="collected-tray" aria-label="Bunga yang sudah terkumpul"></div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       STAGE B: FRAME 3 & FRAME 4 (Diary / Gift Card Editing + Swipe-Up Wrap Drawer)
+       ========================================================= -->
+  <main class="screen edit-screen hidden" id="screen-edit">
+    <header class="edit-topbar">
+      <button class="pill-btn btn-olive" id="btn-back-arrange" type="button">edit buket</button>
+      <button class="pill-btn btn-forest" id="btn-finish-edit" type="button">Selesai</button>
+    </header>
+
+    <div class="edit-body">
+      <section class="edit-bouquet-col">
+        <canvas id="edit-bouquet-canvas" class="bouquet-canvas"></canvas>
+      </section>
+
+      <section class="edit-form-col">
+        <!-- Segmented Mode Switch: Diary | Gift Card -->
+        <div class="mode-switch" role="tablist" aria-label="Pilih mode kartu">
+          <button class="switch-tab active" id="tab-diary" data-card-type="diary" role="tab" aria-selected="true" type="button">
+            Diary
+          </button>
+          <button class="switch-tab" id="tab-gift" data-card-type="gift" role="tab" aria-selected="false" type="button">
+            Gift Card
+          </button>
+        </div>
+
+        <!-- Frame 3: Diary Fields -->
+        <div class="card-fields" id="fields-diary">
+          <input
+            id="input-diary-title"
+            class="inline-input input-title"
+            type="text"
+            maxlength="60"
+            placeholder="Masukkan Judul..."
+          />
+          <textarea
+            id="input-diary-desc"
+            class="inline-input input-desc"
+            rows="4"
+            placeholder="Masukkan deskripsi..."
+          ></textarea>
+          <span class="word-hint" id="diary-word-count">0 / 50 kata</span>
+        </div>
+
+        <!-- Frame 4: Gift Card Fields -->
+        <div class="card-fields hidden" id="fields-gift">
+          <p class="teruntuk-label">Teruntuk,</p>
+          <input
+            id="input-gift-to"
+            class="inline-input input-title"
+            type="text"
+            maxlength="60"
+            placeholder="Masukkan Nama Penerima..."
+          />
+          <textarea
+            id="input-gift-desc"
+            class="inline-input input-desc"
+            rows="3"
+            placeholder="Masukkan deskripsi..."
+          ></textarea>
+          <span class="word-hint" id="gift-word-count">0 / 50 kata</span>
+          <input
+            id="input-gift-from"
+            class="inline-input input-sender"
+            type="text"
+            maxlength="40"
+            placeholder="Masukkan nama pengirim..."
+          />
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Swipe-Up / Clickable Custom Bouquet Drawer -->
+    <aside class="wrap-drawer" id="wrap-drawer" aria-label="Pilih desain buket">
+      <button class="drawer-arch-tab" id="drawer-handle" type="button" aria-expanded="false">
+        <span class="drawer-grip" aria-hidden="true"></span>
+        <span>Pilih desain buketmu</span>
+      </button>
+
+      <div class="drawer-content">
+        <div class="drawer-section">
+          <span class="drawer-label">Kertas Buket</span>
+          <div class="swatch-list" id="wrap-color-list">
+            <button class="swatch-pill active" data-wrap-color="none" type="button">Tanpa Kertas</button>
+            <button class="swatch-dot" data-wrap-color="kraft" style="--c:#C9A87C" title="Kraft Klasik" type="button"></button>
+            <button class="swatch-dot" data-wrap-color="sage" style="--c:#8E9F87" title="Linen Sage" type="button"></button>
+            <button class="swatch-dot" data-wrap-color="blush" style="--c:#D8ABA7" title="Blush Vintage" type="button"></button>
+            <button class="swatch-dot" data-wrap-color="cream" style="--c:#E5DBC7" title="Cream Editorial" type="button"></button>
+            <button class="swatch-dot" data-wrap-color="charcoal" style="--c:#373D39" title="Charcoal Matte" type="button"></button>
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <span class="drawer-label">Bentuk Lipatan</span>
+          <div class="swatch-list" id="wrap-shape-list">
+            <button class="swatch-pill active" data-wrap-shape="classic" type="button">Klasik Kerucut</button>
+            <button class="swatch-pill" data-wrap-shape="korean" type="button">Lipatan Korea</button>
+            <button class="swatch-pill" data-wrap-shape="minimal" type="button">Minimalis Tipis</button>
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <span class="drawer-label">Warna Pita</span>
+          <div class="swatch-list" id="ribbon-color-list">
+            <button class="swatch-dot active" data-ribbon-color="terracotta" style="--c:#B85B48" title="Terracotta" type="button"></button>
+            <button class="swatch-dot" data-ribbon-color="forest" style="--c:#2D3D2A" title="Forest" type="button"></button>
+            <button class="swatch-dot" data-ribbon-color="gold" style="--c:#C49A45" title="Antique Gold" type="button"></button>
+            <button class="swatch-dot" data-ribbon-color="ivory" style="--c:#EAE2D0" title="Ivory Silk" type="button"></button>
+            <button class="swatch-dot" data-ribbon-color="berry" style="--c:#7B3447" title="Berry Wine" type="button"></button>
+            <button class="swatch-dot" data-ribbon-color="dusty" style="--c:#C58A8B" title="Dusty Rose" type="button"></button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- =========================================================
+       STAGE C: FRAME 5 & FRAME 6 (Final Shareable Card Showcase)
+       ========================================================= -->
+  <main class="screen showcase-screen hidden" id="screen-showcase">
+    <div class="showcase-corner-nav">
+      <button class="pill-btn btn-olive btn-compact" id="btn-showcase-back" type="button">← edit</button>
+      <button class="pill-btn btn-olive btn-compact hidden" id="btn-showcase-create" type="button">Buat buketmu</button>
+    </div>
+
+    <div class="showcase-card-wrap">
+      <article class="final-card">
+        <div class="final-card-header">
+          <p class="final-teruntuk hidden" id="final-teruntuk">Teruntuk,</p>
+          <h1 class="final-heading" id="final-heading">Kembang Jogja</h1>
+        </div>
+
+        <div class="final-bouquet-box">
+          <canvas id="final-bouquet-canvas" class="bouquet-canvas"></canvas>
+        </div>
+
+        <div class="final-card-text">
+          <p class="final-message" id="final-message"></p>
+          <p class="final-sender hidden" id="final-sender"></p>
+        </div>
+
+        <!-- Overlapping bottom action pills (Frame 5 & 6) -->
+        <div class="final-actions">
+          <button class="pill-btn btn-forest" id="btn-copy-link" type="button">Copy link</button>
+
+          <div class="download-wrap">
+            <button class="pill-btn btn-forest" id="btn-download-menu" type="button">Download</button>
+            <div class="download-popover hidden" id="download-popover">
+              <button class="popover-item" id="btn-download-png" type="button">Gambar (PNG)</button>
+              <button class="popover-item" id="btn-download-video" type="button">Video Loop (WebM)</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <!-- Minimalist Camera Capture Modal -->
+  <div class="modal-backdrop hidden" id="camera-modal" role="dialog" aria-modal="true" aria-label="Kamera">
+    <div class="camera-dialog">
+      <video id="camera-video" autoplay playsinline muted></video>
+      <div class="camera-actions">
+        <button class="pill-btn btn-olive" id="btn-camera-cancel" type="button">Batal</button>
+        <button class="pill-btn btn-forest" id="btn-camera-snap" type="button">Ambil Foto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Drag Ghost (lifted iPhone-style cutout following cursor) -->
+  <div id="drag-ghost" class="drag-ghost hidden" aria-hidden="true">
+    <img id="drag-ghost-img" alt="" />
+  </div>
+
+  <!-- Minimalist Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

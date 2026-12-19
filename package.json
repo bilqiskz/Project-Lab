@@ -1,0 +1,18 @@
+{
+  "name": "flowa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Indie 3D flower arrangement & shareable gift card bouquet studio",
+  "scripts": {
+    "dev": "vite --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
